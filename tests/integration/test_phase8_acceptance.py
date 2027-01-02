@@ -80,6 +80,8 @@ ENDPOINT_POLICIES: dict[tuple[str, str], EndpointPolicy] = {
     ("GET", "/api/v1/admin/metadata/items"): EndpointPolicy("admin"),
     ("POST", "/api/v1/admin/libraries/refresh-metadata"): EndpointPolicy("admin"),
     ("POST", "/api/v1/admin/libraries/scan"): EndpointPolicy("admin"),
+    ("GET", "/api/v1/admin/libraries/{library_id}/metadata-providers"): EndpointPolicy("admin"),
+    ("PUT", "/api/v1/admin/libraries/{library_id}/metadata-providers"): EndpointPolicy("admin"),
     ("POST", "/api/v1/admin/libraries/{library_id}/refresh-metadata"): EndpointPolicy("admin"),
     ("POST", "/api/v1/admin/libraries/{library_id}/scan"): EndpointPolicy("admin"),
     ("GET", "/api/v1/admin/jobs"): EndpointPolicy("admin"),

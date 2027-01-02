@@ -48,6 +48,8 @@ POLICY: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/admin/jobs/{job_id}/cancel"): "admin",
     ("POST", "/api/v1/admin/libraries/refresh-metadata"): "admin",
     ("POST", "/api/v1/admin/libraries/scan"): "admin",
+    ("GET", "/api/v1/admin/libraries/{library_id}/metadata-providers"): "admin",
+    ("PUT", "/api/v1/admin/libraries/{library_id}/metadata-providers"): "admin",
     ("POST", "/api/v1/admin/libraries/{library_id}/refresh-metadata"): "admin",
     ("POST", "/api/v1/admin/libraries/{library_id}/scan"): "admin",
     ("GET", "/api/v1/admin/logs"): "admin",
