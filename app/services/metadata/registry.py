@@ -26,6 +26,15 @@ TYPE_ALBUM = "album"
 TYPE_MUSIC = "music"
 TYPE_BOOK = "book"
 
+# Map library types (as stored on Library.type) to the media types queried by
+# MetadataMatcher during automatic matching.
+LIBRARY_TYPE_MEDIA_TYPES: dict[str, tuple[str, ...]] = {
+    TYPE_MOVIE: (TYPE_MOVIE,),
+    TYPE_TV: (TYPE_SERIES, TYPE_TV),
+    TYPE_MUSIC: (TYPE_ARTIST, TYPE_ALBUM, TYPE_MUSIC),
+    TYPE_BOOK: (TYPE_BOOK,),
+}
+
 # Default supported types for well-known built-in providers
 DEFAULT_PROVIDER_TYPES: dict[str, tuple[str, ...]] = {
     "local": (TYPE_MOVIE, TYPE_SERIES, TYPE_TV, TYPE_ARTIST, TYPE_ALBUM, TYPE_MUSIC, TYPE_BOOK),
@@ -58,6 +67,25 @@ async def load_library_provider_order(
         except TypeError, ValueError:
             pass
         return None
+
+
+async def save_library_provider_order(
+    session: AsyncSession,
+    library_id: str,
+    order: Sequence[str] | None,
+) -> None:
+    """Persist or clear a library's customized provider priority order."""
+    key = get_library_setting_key(library_id)
+    row = await session.get(Setting, key)
+    if not order:
+        if row is not None:
+            await session.delete(row)
+        return
+    encoded = json.dumps(list(order))
+    if row is None:
+        session.add(Setting(key=key, value=encoded))
+    else:
+        row.value = encoded
 
 
 class MetadataRegistry:
@@ -147,6 +175,40 @@ class MetadataRegistry:
         order_map = {name: index for index, name in enumerate(order_names)}
         # Providers not explicitly in order_names appear at the end, preserving order
         return sorted(matching, key=lambda p: order_map.get(p.name, 999))
+
+    def get_online_providers_for_library(
+        self,
+        library_type: str,
+        *,
+        library_id: str | None = None,
+        priority_order: Sequence[str] | None = None,
+    ) -> list[MetadataProvider]:
+        """Return enabled online providers matching a library type, ordered by priority.
+
+        Excludes the local NFO/OPF provider because local files are always
+        parsed first during matching and are not rankable online sources.
+        """
+        norm_lib_type = library_type.lower()
+        target_types = set(LIBRARY_TYPE_MEDIA_TYPES.get(norm_lib_type, (norm_lib_type,)))
+        matching = [
+            p
+            for p in self._providers.values()
+            if p.name != "local" and p.enabled and (self._types.get(p.name, set()) & target_types)
+        ]
+
+        order_names: Sequence[str] | None = priority_order
+        if order_names is None and library_id is not None:
+            order_names = self._cached_library_orders.get(library_id)
+
+        if not order_names:
+            return matching
+
+        order_map = {name: index for index, name in enumerate(order_names)}
+        return sorted(matching, key=lambda p: order_map.get(p.name, 999))
+
+    def set_cached_library_order(self, library_id: str, order: list[str] | None) -> None:
+        """Update the cached priority order for a library in memory."""
+        self._cached_library_orders[library_id] = list(order) if order is not None else None
 
     async def get_or_load_library_order(self, library_id: str) -> list[str] | None:
         """Fetch library-level order from cache or database."""

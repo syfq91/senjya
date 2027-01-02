@@ -52,6 +52,7 @@ export type AuditEntry = S['AuditEntry'];
 export type LogEntryResponse = S['LogEntryResponse'];
 export type UserDetail = S['UserDetail'];
 export type LibraryDetail = S['LibraryDetail'];
+export type LibraryMetadataProvidersResponse = S['LibraryMetadataProvidersResponse'];
 export type UnmatchedItemResponse = S['UnmatchedItemResponse'];
 export type MissingFileResponse = S['MissingFileResponse'];
 export type MissingFilePage = S['MissingFilePage'];

@@ -12,6 +12,7 @@ from app.db.models import Library, LibraryAccess, LibraryPath
 from app.db.session import SessionDep
 from app.services.audit import record_audit
 from app.services.libraries import find_overlapping_root, validate_library_paths
+from app.services.metadata.registry import save_library_provider_order
 from app.services.scanner.jobs import enqueue_scan
 
 router = APIRouter(prefix="/libraries", tags=["libraries"])
@@ -259,6 +260,7 @@ async def delete_library(library_id: str, actor: RequireAdmin, session: SessionD
         target_id=library.id,
         details={"name": library.name},
     )
+    await save_library_provider_order(session, library.id, None)
     await session.delete(library)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

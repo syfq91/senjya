@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased] - 2.0.0
 
 ### Added
+- Per-library online metadata provider ranking: added `GET`/`PUT /api/v1/admin/libraries/{library_id}/metadata-providers` (with validation against enabled providers for the library type, cleanup on library deletion, and audit logging) and ordering controls in **Admin → Libraries → Edit** to prioritize online metadata sources per library.
 - Cast and crew profile avatar support: TMDB metadata sync caches person headshots (`kind = "profile"`) under `images/originals/people/<person_id>/` via migration `0020_person_profile_images` (nullable `images.item_id`, new `images.person_id` FK), supports backfill on rescan/refresh without failing sync when absent, exposes `id` and `image` (`ImageResponse | null`) on `PersonCreditResponse` and `image` on `SearchPersonResult`, and serves authorized profile variants through `GET /api/v1/images/{image_id}`.
 
 ### Changed

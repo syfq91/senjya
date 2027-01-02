@@ -4651,6 +4651,64 @@
         "title": "LibraryFolderPage",
         "type": "object"
       },
+      "LibraryMetadataProvidersResponse": {
+        "description": "Effective and custom-ranked online metadata providers for a library.",
+        "properties": {
+          "custom_order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Order"
+          },
+          "library_id": {
+            "title": "Library Id",
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Providers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "library_id",
+          "providers",
+          "custom_order"
+        ],
+        "title": "LibraryMetadataProvidersResponse",
+        "type": "object"
+      },
+      "LibraryMetadataProvidersUpdate": {
+        "description": "Update a library's preferred online metadata provider ranking.",
+        "properties": {
+          "providers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Providers"
+          }
+        },
+        "title": "LibraryMetadataProvidersUpdate",
+        "type": "object"
+      },
       "LibraryShelf": {
         "description": "A shelf of recently added items for a specific library.",
         "properties": {
@@ -11220,6 +11278,110 @@
           }
         ],
         "summary": "Scan All Libraries",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/libraries/{library_id}/metadata-providers": {
+      "get": {
+        "description": "Return enabled online metadata providers for a library in priority order.",
+        "operationId": "get_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "library_id",
+            "required": true,
+            "schema": {
+              "title": "Library Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryMetadataProvidersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Library Metadata Providers",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Set or reset a library's preferred online metadata provider priority order.",
+        "operationId": "update_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "library_id",
+            "required": true,
+            "schema": {
+              "title": "Library Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryMetadataProvidersUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryMetadataProvidersResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Library Metadata Providers",
         "tags": [
           "admin"
         ]

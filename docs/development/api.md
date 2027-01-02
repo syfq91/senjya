@@ -518,6 +518,7 @@ Import runs in the worker as a `plugin.task` job. The first run, a reset, or a c
 | | `/api/v1/admin/jobs` | GET | Admin | List jobs (admin-filtered view of `/jobs`) |
 | | `/api/v1/admin/jobs/{id}/cancel` | POST | Admin | Cancel a job |
 | | `/api/v1/admin/libraries/scan` | POST | Admin | Queue scans for all libraries |
+| | `/api/v1/admin/libraries/{library_id}/metadata-providers` | GET, PUT | Admin | Read or set a library's preferred online metadata provider priority order (persisted under `library.<id>.metadata_providers`; empty list or `null` resets to default registration order) |
 | | `/api/v1/admin/libraries/{id}/scan` | POST | Admin | Queue a scan for one library (`/libraries/{id}/scan` also exists) |
 | **Plugins** | `/api/v1/plugins` | GET | Admin | List discovered plugins and their status |
 | | `/api/v1/plugins/{plugin_id}` | GET | Admin | Detailed manifest and masked configuration |

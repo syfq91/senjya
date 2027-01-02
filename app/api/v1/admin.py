@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
 from app.api.v1.jobs import JobResponse, cancel_job
+from app.api.v1.metadata import MetadataMatcherDep
 from app.core.deps import RequireAdmin, SettingsDep
 from app.core.errors import ForbiddenError, NotFoundError, PayloadTooLargeError, ValidationError
 from app.core.logging import get_recent_logs
@@ -27,6 +28,10 @@ from app.db.session import SessionDep
 from app.services.audit import record_audit
 from app.services.backup import create_backup, restore_backup
 from app.services.media.titles import sort_title
+from app.services.metadata.registry import (
+    load_library_provider_order,
+    save_library_provider_order,
+)
 from app.services.playback_sessions import (
     PlaybackSessionState,
     PlayMethod,
@@ -492,6 +497,115 @@ async def refresh_all_libraries_metadata(
 
     await session.commit()
     return job_responses
+
+
+class LibraryMetadataProvidersResponse(BaseModel):
+    """Effective and custom-ranked online metadata providers for a library."""
+
+    library_id: str
+    providers: list[str]
+    custom_order: list[str] | None
+
+
+class LibraryMetadataProvidersUpdate(BaseModel):
+    """Update a library's preferred online metadata provider ranking."""
+
+    providers: list[str] | None = Field(default=None)
+
+
+@router.get(
+    "/libraries/{library_id}/metadata-providers",
+    response_model=LibraryMetadataProvidersResponse,
+)
+async def get_library_metadata_providers(
+    library_id: str,
+    _actor: RequireAdmin,
+    session: SessionDep,
+    matcher: MetadataMatcherDep,
+) -> LibraryMetadataProvidersResponse:
+    """Return enabled online metadata providers for a library in priority order."""
+    library = await session.get(Library, library_id)
+    if library is None:
+        raise NotFoundError("Library not found", code="library_not_found")
+
+    custom_order = await load_library_provider_order(matcher.sessionmaker, library.id)
+    providers = matcher.registry.get_online_providers_for_library(
+        library.type,
+        library_id=library.id,
+        priority_order=custom_order,
+    )
+    return LibraryMetadataProvidersResponse(
+        library_id=library.id,
+        providers=[p.name for p in providers],
+        custom_order=custom_order,
+    )
+
+
+@router.put(
+    "/libraries/{library_id}/metadata-providers",
+    response_model=LibraryMetadataProvidersResponse,
+)
+async def update_library_metadata_providers(
+    library_id: str,
+    payload: LibraryMetadataProvidersUpdate,
+    actor: RequireAdmin,
+    session: SessionDep,
+    matcher: MetadataMatcherDep,
+) -> LibraryMetadataProvidersResponse:
+    """Set or reset a library's preferred online metadata provider priority order."""
+    library = await session.get(Library, library_id)
+    if library is None:
+        raise NotFoundError("Library not found", code="library_not_found")
+
+    eligible = matcher.registry.get_online_providers_for_library(library.type)
+    eligible_names = {p.name for p in eligible}
+
+    order: list[str] | None
+    if not payload.providers:
+        order = None
+    else:
+        seen: set[str] = set()
+        order = []
+        for raw in payload.providers:
+            name = raw.strip()
+            if not name or name not in eligible_names:
+                raise ValidationError(
+                    f"Provider '{raw}' is not an enabled online provider "
+                    f"for {library.type} libraries",
+                    code="invalid_metadata_provider",
+                    details={"provider": raw, "library_type": library.type},
+                )
+            if name in seen:
+                raise ValidationError(
+                    f"Duplicate provider '{name}' in priority order",
+                    code="duplicate_metadata_provider",
+                    details={"provider": name},
+                )
+            seen.add(name)
+            order.append(name)
+
+    await save_library_provider_order(session, library.id, order)
+    record_audit(
+        session,
+        actor_id=actor.id,
+        action="library.metadata_providers.update",
+        target_type="library",
+        target_id=library.id,
+        details={"name": library.name, "providers": order},
+    )
+    await session.commit()
+    matcher.registry.set_cached_library_order(library.id, order)
+
+    effective = matcher.registry.get_online_providers_for_library(
+        library.type,
+        library_id=library.id,
+        priority_order=order,
+    )
+    return LibraryMetadataProvidersResponse(
+        library_id=library.id,
+        providers=[p.name for p in effective],
+        custom_order=order,
+    )
 
 
 def _scanner_settings_response(settings: SettingsDep) -> ScannerSettingsResponse:

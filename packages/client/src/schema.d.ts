@@ -228,6 +228,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/libraries/{library_id}/metadata-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library Metadata Providers
+         * @description Return enabled online metadata providers for a library in priority order.
+         */
+        get: operations["get_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_get"];
+        /**
+         * Update Library Metadata Providers
+         * @description Set or reset a library's preferred online metadata provider priority order.
+         */
+        put: operations["update_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/libraries/{library_id}/refresh-metadata": {
         parameters: {
             query?: never;
@@ -4456,6 +4480,26 @@ export interface components {
             path: string;
         };
         /**
+         * LibraryMetadataProvidersResponse
+         * @description Effective and custom-ranked online metadata providers for a library.
+         */
+        LibraryMetadataProvidersResponse: {
+            /** Custom Order */
+            custom_order: string[] | null;
+            /** Library Id */
+            library_id: string;
+            /** Providers */
+            providers: string[];
+        };
+        /**
+         * LibraryMetadataProvidersUpdate
+         * @description Update a library's preferred online metadata provider ranking.
+         */
+        LibraryMetadataProvidersUpdate: {
+            /** Providers */
+            providers?: string[] | null;
+        };
+        /**
          * LibraryShelf
          * @description A shelf of recently added items for a specific library.
          */
@@ -6817,6 +6861,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobResponse"][];
+                };
+            };
+        };
+    };
+    get_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMetadataProvidersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_library_metadata_providers_api_v1_admin_libraries__library_id__metadata_providers_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryMetadataProvidersUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryMetadataProvidersResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

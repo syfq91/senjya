@@ -339,7 +339,7 @@ Properties in `config_schema` annotated with `"secret": true` are treated as sen
 - Configuration and initialization failures exposed in plugin status and logs are sanitized: validation summaries omit submitted values, and secret configuration values are redacted before errors are stored or logged.
 
 ### 6.2 Per-Library Provider Priorities
-Operators can customize metadata provider priority on a per-library basis. While `LocalProvider` always parses local NFO/OPF files first, the ordering of remote online plugins can be customized per library (e.g., Manga libraries prioritizing AniList over Google Books). There is no admin endpoint for this yet; the order is read from the `settings` table at key `library.<library_id>.metadata_providers` as a JSON list of provider names (e.g. `["googlebooks", "openlibrary"]`), with unlisted providers keeping registration order. Deleting the row restores the default order.
+Operators can customize metadata provider priority on a per-library basis. While `LocalProvider` always parses local NFO/OPF files first, the ordering of remote online plugins can be customized per library (e.g., Manga libraries prioritizing AniList over Google Books) via the **Admin → Libraries → Edit** UI or through the admin API (`GET/PUT /api/v1/admin/libraries/{library_id}/metadata-providers`). The order is stored in the `settings` table at key `library.<library_id>.metadata_providers` as a JSON list of provider names (e.g. `["googlebooks", "openlibrary"]`), with unlisted providers keeping registration order. Sending an empty list (`[]`) or `null` (or clicking **Reset to default**) deletes the row and restores the default order.
 
 ---
 

@@ -1,10 +1,25 @@
 <script lang="ts">
 	import { api } from '../../../lib/api/client';
 	import { invalidateAll } from '$app/navigation';
-	import type { LibraryDetail, ScannerSettingsResponse } from '../../../lib/api/types';
+	import type {
+		LibraryDetail,
+		LibraryMetadataProvidersResponse,
+		ScannerSettingsResponse
+	} from '../../../lib/api/types';
 	import type { PageProps } from './$types';
 	import FolderBrowserModal from '../../../lib/components/FolderBrowserModal.svelte';
-	import { Folder, FolderPlus, FolderOpen, Pencil, Trash2, RefreshCw, X, Plus } from '@lucide/svelte';
+	import {
+		Folder,
+		FolderPlus,
+		FolderOpen,
+		Pencil,
+		Trash2,
+		RefreshCw,
+		X,
+		Plus,
+		ArrowUp,
+		ArrowDown
+	} from '@lucide/svelte';
 
 	let { data }: PageProps = $props();
 
@@ -41,17 +56,66 @@
 	let editManualPathText = $state('');
 	let editBusy = $state(false);
 	let editError = $state<string | null>(null);
+	let editProviders = $state<string[]>([]);
+	let editProvidersOriginalType = $state<string>('');
+	let editProvidersLoading = $state(false);
+	let editProvidersDirty = $state(false);
+	let editProvidersReset = $state(false);
+	let editProvidersHasCustom = $state(false);
 
 	let browserMode = $state<'create' | 'edit'>('create');
+
+	async function loadEditProviders(libraryId: string): Promise<void> {
+		editProvidersLoading = true;
+		editProviders = [];
+		editProvidersDirty = false;
+		editProvidersReset = false;
+		editProvidersHasCustom = false;
+		try {
+			const res = await api.get<LibraryMetadataProvidersResponse>(
+				`/admin/libraries/${libraryId}/metadata-providers`,
+				{ cache: false }
+			);
+			if (editingId !== libraryId) return;
+			editProviders = res.providers;
+			editProvidersHasCustom = res.custom_order !== null;
+		} catch (e) {
+			if (editingId === libraryId) {
+				editError = e instanceof Error ? e.message : String(e);
+			}
+		} finally {
+			if (editingId === libraryId) {
+				editProvidersLoading = false;
+			}
+		}
+	}
+
+	function moveEditProvider(index: number, delta: -1 | 1): void {
+		const target = index + delta;
+		if (target < 0 || target >= editProviders.length) return;
+		const next = [...editProviders];
+		const [item] = next.splice(index, 1);
+		next.splice(target, 0, item);
+		editProviders = next;
+		editProvidersDirty = true;
+		editProvidersReset = false;
+	}
+
+	function resetEditProviders(): void {
+		editProvidersReset = true;
+		editProvidersDirty = true;
+	}
 
 	function startEdit(library: LibraryDetail): void {
 		editingId = library.id;
 		editName = library.name;
 		editType = library.type as (typeof TYPES)[number]['value'];
+		editProvidersOriginalType = library.type;
 		editSelectedPaths = [...library.paths];
 		editManualEntry = false;
 		editManualPathText = '';
 		editError = null;
+		void loadEditProviders(library.id);
 	}
 
 	function cancelEdit(): void {
@@ -59,6 +123,10 @@
 		editError = null;
 		editManualEntry = false;
 		editManualPathText = '';
+		editProviders = [];
+		editProvidersDirty = false;
+		editProvidersReset = false;
+		editProvidersHasCustom = false;
 	}
 
 	function addEditManualPath(): void {
@@ -94,6 +162,16 @@
 					paths: editSelectedPaths
 				}
 			});
+			if (editProvidersDirty && editType === editProvidersOriginalType) {
+				await api.put<LibraryMetadataProvidersResponse>(
+					`/admin/libraries/${libraryId}/metadata-providers`,
+					{
+						body: {
+							providers: editProvidersReset ? [] : editProviders
+						}
+					}
+				);
+			}
 			libraries = libraries.map((lib) => (lib.id === libraryId ? updated : lib));
 			message = `Library “${updated.name}” updated.`;
 			editingId = null;
@@ -575,6 +653,66 @@
 								{/if}
 							</div>
 
+							<div class="providers-section">
+								<div class="providers-header">
+									<span class="paths-label">Online metadata sources</span>
+									{#if editProvidersHasCustom && !editProvidersReset && editType === editProvidersOriginalType}
+										<button type="button" class="ghost text-btn" onclick={resetEditProviders}>
+											Reset to default
+										</button>
+									{/if}
+								</div>
+								<p class="provider-hint muted">
+									Online sources are tried in this order after local NFO/OPF files.
+								</p>
+								{#if editType !== editProvidersOriginalType}
+									<p class="muted provider-note">
+										Save the library type change first to reorder metadata sources.
+									</p>
+								{:else if editProvidersLoading}
+									<p class="muted provider-note">Loading providers…</p>
+								{:else if editProvidersReset}
+									<p class="muted provider-note">
+										Provider order will reset to the default when you save.
+									</p>
+								{:else if editProviders.length === 0}
+									<p class="muted provider-note">
+										No enabled online metadata providers for this library type.
+									</p>
+								{:else}
+									<ol class="provider-order-list">
+										{#each editProviders as provider, index (provider)}
+											<li class="provider-item">
+												<span class="provider-rank">{index + 1}</span>
+												<span class="provider-name">{provider}</span>
+												<div class="provider-controls">
+													<button
+														type="button"
+														class="icon-btn"
+														onclick={() => moveEditProvider(index, -1)}
+														disabled={index === 0 || editBusy}
+														aria-label={`Move ${provider} up`}
+														title="Move up"
+													>
+														<ArrowUp size={14} />
+													</button>
+													<button
+														type="button"
+														class="icon-btn"
+														onclick={() => moveEditProvider(index, 1)}
+														disabled={index === editProviders.length - 1 || editBusy}
+														aria-label={`Move ${provider} down`}
+														title="Move down"
+													>
+														<ArrowDown size={14} />
+													</button>
+												</div>
+											</li>
+										{/each}
+									</ol>
+								{/if}
+							</div>
+
 							{#if editError}
 								<p class="err" role="alert">{editError}</p>
 							{/if}
@@ -1035,5 +1173,91 @@
 		color: var(--danger);
 		font-size: 0.875rem;
 		margin-top: 0.75rem;
+	}
+
+	.providers-section {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		margin-top: 0.25rem;
+	}
+
+	.providers-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+	}
+
+	.provider-hint,
+	.provider-note {
+		font-size: 0.8125rem;
+		margin: 0;
+	}
+
+	.provider-order-list {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+
+	.provider-item {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding: 0.4rem 0.6rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+	}
+
+	.provider-rank {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: var(--radius-full);
+		background: var(--surface-raised);
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		font-weight: 600;
+		flex-shrink: 0;
+	}
+
+	.provider-name {
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+		flex: 1;
+	}
+
+	.provider-controls {
+		display: inline-flex;
+		gap: 0.25rem;
+	}
+
+	.icon-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface-raised);
+		color: var(--text);
+		cursor: pointer;
+	}
+
+	.icon-btn:hover:not(:disabled) {
+		background: var(--surface);
+	}
+
+	.icon-btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
 	}
 </style>
