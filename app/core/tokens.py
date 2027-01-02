@@ -55,7 +55,7 @@ def create_access_token(
         "exp": int(expires_at.timestamp()),
         "jti": uuid7(),
     }
-    token = jwt.encode(payload, key, algorithm=_ALGORITHM)
+    token = jwt.encode(payload, jwt.Key.load(key, _ALGORITHM), algorithm=_ALGORITHM)
     return token, expires_at
 
 
@@ -69,7 +69,7 @@ def decode_access_token(token: str, *, settings: Settings, key: bytes) -> Access
     try:
         payload = jwt.decode(
             token,
-            key,
+            jwt.Key.load(key, _ALGORITHM),
             algorithms=[_ALGORITHM],
             issuer=settings.jwt_issuer,
             audience=settings.jwt_audience,

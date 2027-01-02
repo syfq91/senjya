@@ -45,7 +45,7 @@ def test_access_token_carries_expected_claims_and_ttl(settings: Settings) -> Non
     assert claims.expires_at == expires_at
     payload = jwt.decode(
         token,
-        b"key" * 16,
+        jwt.Key.load(b"key" * 16, "HS256"),
         algorithms=["HS256"],
         issuer="senjya",
         audience="senjya-api",
@@ -73,12 +73,13 @@ def test_access_token_with_wrong_key_is_rejected(settings: Settings) -> None:
 
 def test_access_token_with_wrong_audience_or_type_is_rejected(settings: Settings) -> None:
     token, _ = _token(settings)
+    jwt_key = jwt.Key.load(b"key" * 16, "HS256")
     payload = jwt.decode(
-        token, b"key" * 16, algorithms=["HS256"], issuer="senjya", audience="senjya-api"
+        token, jwt_key, algorithms=["HS256"], issuer="senjya", audience="senjya-api"
     )
 
-    wrong_audience = jwt.encode({**payload, "aud": "other"}, b"key" * 16, algorithm="HS256")
-    wrong_type = jwt.encode({**payload, "type": "media"}, b"key" * 16, algorithm="HS256")
+    wrong_audience = jwt.encode({**payload, "aud": "other"}, jwt_key, algorithm="HS256")
+    wrong_type = jwt.encode({**payload, "type": "media"}, jwt_key, algorithm="HS256")
 
     with pytest.raises(UnauthorizedError):
         decode_access_token(wrong_audience, settings=settings, key=b"key" * 16)

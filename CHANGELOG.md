@@ -14,11 +14,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Cast and crew profile avatar support: TMDB metadata sync caches person headshots (`kind = "profile"`) under `images/originals/people/<person_id>/` via migration `0020_person_profile_images` (nullable `images.item_id`, new `images.person_id` FK), supports backfill on rescan/refresh without failing sync when absent, exposes `id` and `image` (`ImageResponse | null`) on `PersonCreditResponse` and `image` on `SearchPersonResult`, and serves authorized profile variants through `GET /api/v1/images/{image_id}`.
 
 ### Changed
+- Upgraded Python dependencies (`fastapi`, `pillow`, `pydantic-settings`, `pyjwt`, `typer`, and transitive packages), tightened minimum version floors in `pyproject.toml` to match locked versions, and switched HMAC signing/verification in `app/core/tokens.py` to `jwt.Key.load` to resolve PyJWT 2.16.0 deprecation warnings.
 - Constrained the desktop metadata editor (`> 860px`) to the remaining viewport height so the left browser list and right editor pane scroll independently without scrolling the full page (falling back to natural stacked scrolling on narrower viewports).
 - **Breaking:** Dropped Python 3.12 (and 3.13) support and upgraded the required runtime, CI, and container base image (`python:3.14-slim-trixie`) to Python 3.14. Added `.python-version` to keep local `uv` environments aligned.
 - Aligned web UI styles with `DESIGN.md`: replaced raw `999px` radii with `--radius-full`, raw monospace stacks with `--font-mono`, tokenized reader Light/Sepia/Dark and PDF paper colors in `app.css` (and used `--player-bg` in `ComicReader`), aligned `MusicTabs` hover and padding with admin tabs, normalized transition durations to 150–200 ms, and snapped font sizes strictly to the `0.75 / 0.875 / 1 / 1.25 / 1.5 / 2 rem` scale.
 
 ### Fixed
+- Added missing `admin` policy declarations for `GET`/`PUT /api/v1/admin/libraries/{library_id}/metadata-providers` in `tests/integration/test_authz_matrix.py` and `tests/integration/test_phase8_acceptance.py` to restore green CI.
 - Normalized admin section description text under the tab bar to `0.9rem` with consistent margins across all admin tabs (Unmatched, Missing, Logs, Metadata editor, and Plugins).
 - Eliminated the slight vertical jump on the admin tab bar when scrolling by offsetting `main`'s top padding so the tab bar stays flush beneath the sticky top bar without extra top gap.
 
